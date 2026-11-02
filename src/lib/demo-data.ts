@@ -1,0 +1,23 @@
+import type { Briefing, Project } from "@/lib/types";
+
+export const DEMO_WEEK = "2026-10-26";
+
+export const DEMO_PROJECTS: Project[] = [
+  { id: "openai/whisper", owner: "openai", name: "whisper", description: "Robust Speech Recognition via Large-Scale Weak Supervision", language: "Python", domain: "ai", totalStars: 82400, weeklyStars: 3840, url: "https://github.com/openai/whisper", topics: ["speech-recognition", "audio", "machine-learning"], week: DEMO_WEEK },
+  { id: "browser-use/browser-use", owner: "browser-use", name: "browser-use", description: "Make websites accessible for AI agents", language: "Python", domain: "ai", totalStars: 61800, weeklyStars: 2910, url: "https://github.com/browser-use/browser-use", topics: ["agents", "browser-automation", "llm"], week: DEMO_WEEK },
+  { id: "huggingface/lerobot", owner: "huggingface", name: "lerobot", description: "Making AI for Robotics more accessible with end-to-end learning", language: "Python", domain: "embodied-ai", totalStars: 20200, weeklyStars: 1860, url: "https://github.com/huggingface/lerobot", topics: ["robotics", "embodied-ai", "pytorch"], week: DEMO_WEEK },
+  { id: "comfyanonymous/comfyui", owner: "comfyanonymous", name: "ComfyUI", description: "The most powerful and modular diffusion model GUI", language: "Python", domain: "ai", totalStars: 82300, weeklyStars: 1520, url: "https://github.com/comfyanonymous/ComfyUI", topics: ["stable-diffusion", "generative-ai", "workflow"], week: DEMO_WEEK },
+  { id: "raspberrypi/pico-sdk", owner: "raspberrypi", name: "pico-sdk", description: "SDK for the Raspberry Pi RP2040 and RP2350 microcontrollers", language: "C", domain: "consumer-electronics", totalStars: 2800, weeklyStars: 970, url: "https://github.com/raspberrypi/pico-sdk", topics: ["embedded", "raspberry-pi", "hardware"], week: DEMO_WEEK },
+  { id: "robotics-4-all/ros2", owner: "robotics-4-all", name: "ros2", description: "An open robotics middleware for building autonomous systems", language: "C++", domain: "robotics", totalStars: 14200, weeklyStars: 820, url: "https://github.com/ros2/ros2", topics: ["robotics", "middleware", "ros"], week: DEMO_WEEK },
+  { id: "ollama/ollama", owner: "ollama", name: "ollama", description: "Get up and running with large language models locally", language: "Go", domain: "ai", totalStars: 151000, weeklyStars: 740, url: "https://github.com/ollama/ollama", topics: ["llm", "inference", "local-ai"], week: DEMO_WEEK },
+  { id: "ggerganov/llama.cpp", owner: "ggerganov", name: "llama.cpp", description: "LLM inference in C/C++", language: "C++", domain: "ai", totalStars: 92000, weeklyStars: 690, url: "https://github.com/ggerganov/llama.cpp", topics: ["llm", "inference", "cpp"], week: DEMO_WEEK },
+  { id: "vercel/ai", owner: "vercel", name: "ai", description: "The AI SDK: TypeScript toolkit for building AI-powered applications", language: "TypeScript", domain: "developer-tools", totalStars: 18700, weeklyStars: 640, url: "https://github.com/vercel/ai", topics: ["ai", "typescript", "sdk"], week: DEMO_WEEK },
+  { id: "materializecss/materialize", owner: "materializecss", name: "materialize", description: "A modern responsive front-end framework based on Material Design", language: "CSS", domain: "developer-tools", totalStars: 39000, weeklyStars: 510, url: "https://github.com/materializecss/materialize", topics: ["css", "frontend", "design-system"], week: DEMO_WEEK },
+];
+
+export const DEMO_BRIEFINGS: Briefing[] = [
+  { id: "demo-ai", title: "开源模型与智能体工具进入快速迭代周期", summary: "本周多个开源模型与智能体项目集中更新，开发者开始把重点从单轮问答转向工具调用、长任务执行和本地部署。值得关注的是推理成本下降带来的产品形态变化。", topic: "ai", source: "DeepSeek Search 示例内容", sourceUrl: "https://api-docs.deepseek.com/guides/search", publishedAt: "2026-10-30T08:00:00Z", week: DEMO_WEEK },
+  { id: "demo-robotics", title: "机器人基础模型继续向真实操作场景靠拢", summary: "研究团队和机器人平台持续开放训练数据、策略模型与仿真工具。具身智能的核心进展逐步从演示视频转向可复现的任务成功率、泛化能力与硬件适配。", topic: "embodied-ai", source: "DeepSeek Search 示例内容", sourceUrl: "https://api-docs.deepseek.com/guides/search", publishedAt: "2026-10-29T04:00:00Z", week: DEMO_WEEK },
+  { id: "demo-chip", title: "先进封装与边缘算力成为芯片产业关注焦点", summary: "随着 AI 负载向云端和终端扩展，先进封装、存储带宽与低功耗边缘芯片受到更多关注。产业链的新进展将影响数据中心成本，也会改变消费设备的本地 AI 能力。", topic: "semiconductors", source: "DeepSeek Search 示例内容", sourceUrl: "https://api-docs.deepseek.com/guides/search", publishedAt: "2026-10-28T11:00:00Z", week: DEMO_WEEK },
+  { id: "demo-materials", title: "新材料研究更强调规模化制造路径", summary: "材料领域的热点从实验室性能指标延伸到制备稳定性、成本和供应链。面向电池、芯片与先进制造的成果，正更多地以可验证的工艺窗口和中试数据作为判断依据。", topic: "materials", source: "DeepSeek Search 示例内容", sourceUrl: "https://api-docs.deepseek.com/guides/search", publishedAt: "2026-10-27T02:00:00Z", week: DEMO_WEEK },
+];
