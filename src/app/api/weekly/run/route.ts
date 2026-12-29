@@ -68,10 +68,9 @@ export async function POST(request: NextRequest) {
       client.release();
     }
     return NextResponse.json({ status: "published", week, projects: projects.length, briefings: briefings.length });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown update error";
-    await db.query("UPDATE weekly_runs SET status = 'failed', error = $2 WHERE week_start = $1", [week, message.slice(0, 1000)]);
-    console.error("weekly publish failed", error);
-    return NextResponse.json({ error: "Weekly update failed", detail: message, week }, { status: 500 });
+  } catch {
+    await db.query("UPDATE weekly_runs SET status = 'failed', error = $2 WHERE week_start = $1", [week, "Publication failed"]);
+    console.error("weekly publish failed", week);
+    return NextResponse.json({ error: "Weekly update failed", week }, { status: 500 });
   }
 }

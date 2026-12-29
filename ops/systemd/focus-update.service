@@ -1,0 +1,19 @@
+[Unit]
+Description=Refresh Focus news, rankings and weekly editions
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=focus-feed
+Group=focus-feed
+ExecStart=/usr/bin/python3 /opt/focus/edition.py
+EnvironmentFile=/etc/focus.env
+Environment=SIGNAL_DIR=/var/lib/focus
+StateDirectory=focus
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=190M
+TimeoutStartSec=180

@@ -7,8 +7,13 @@ export function getPool() {
   if (!pool) {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+      ssl:
+        process.env.DATABASE_SSL === "true"
+          ? { rejectUnauthorized: true }
+          : undefined,
       max: 5,
+      connectionTimeoutMillis: 5000,
+      statement_timeout: 15000,
     });
   }
   return pool;
@@ -20,7 +25,9 @@ export async function ensureSchema() {
   const db = getPool();
   if (!db) return;
   if (!schemaReady) {
-    schemaReady = db.query(`
+    schemaReady = db
+      .query(
+        `
       CREATE TABLE IF NOT EXISTS weekly_runs (
         week_start date PRIMARY KEY,
         status text NOT NULL,
@@ -57,10 +64,13 @@ export async function ensureSchema() {
       ALTER TABLE briefings ADD COLUMN IF NOT EXISTS image_url text;
       CREATE INDEX IF NOT EXISTS projects_week_domain_idx ON projects (week_start, domain);
       CREATE INDEX IF NOT EXISTS briefings_week_topic_idx ON briefings (week_start, topic);
-    `).then(() => undefined).catch((error) => {
-      schemaReady = null;
-      throw error;
-    });
+    `,
+      )
+      .then(() => undefined)
+      .catch((error) => {
+        schemaReady = null;
+        throw error;
+      });
   }
   await schemaReady;
 }

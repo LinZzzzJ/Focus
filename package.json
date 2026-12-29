@@ -1,5 +1,5 @@
 {
-  "name": "signal-weekly",
+  "name": "focus-weekly",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -9,9 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "cheerio": "^1.0.0",
     "lucide-react": "^0.468.0",
     "next": "^16.4.3",
+    "parse5": "^8.1.1",
     "pg": "^8.13.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
