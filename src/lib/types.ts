@@ -3,6 +3,8 @@ export type Project = {
   name: string;
   owner: string;
   description: string;
+  purpose?: string;
+  history?: number[];
   language: string;
   domain: string;
   totalStars: number;
@@ -19,6 +21,7 @@ export type Briefing = {
   topic: string;
   source: string;
   sourceUrl: string;
+  channel?: "china" | "finance" | "global";
   imageUrl?: string | null;
   publishedAt: string | null;
   week: string;
@@ -50,6 +53,7 @@ export const DOMAINS = [
   { id: "consumer-electronics", label: "消费电子" },
   { id: "materials", label: "材料" },
   { id: "developer-tools", label: "开发工具" },
+  { id: "finance", label: "金融" },
   { id: "data", label: "数据" },
   { id: "other", label: "其他" },
 ] as const;
@@ -59,5 +63,8 @@ export function labelForDomain(id: string) {
 }
 
 export function formatCompact(value: number) {
-  return new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat("zh-CN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
 }

@@ -78,3 +78,28 @@ class Scheduler(TestCase):
         with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": "fixture"}):
             job.editorial({}, state)
         job.fetch.assert_not_called()
+
+
+class ChinaNews(TestCase):
+    def test_subject_is_not_publisher_country(self):
+        self.assertEqual(job.channel("36氪", "美国芯片厂公布财报", ""), "global")
+        self.assertEqual(job.channel("36氪", "恒生科技指数午间休盘", "香港"), "finance")
+        self.assertEqual(job.channel("中国新闻网财经", "央行开展逆回购", ""), "finance")
+        self.assertEqual(job.channel("IT之家", "华为发布新一代芯片", ""), "china")
+
+    def test_balanced_when_foreign_feeds_dominate(self):
+        rows = [{"channel": "global"} for _ in range(20)] + [
+            {"channel": "china"}, {"channel": "finance"}]
+        picked = job.balance_news(rows)
+        self.assertEqual(len(picked), 15)
+        self.assertEqual([x["channel"] for x in picked[:3]], ["china", "finance", "global"])
+
+    def test_repeated_model_release_across_sources(self):
+        def article(key, title):
+            return {"id": key, "title": title, "publishedAt": job.STAMP}
+        rows = job.unique([
+            [article("1", "阿里发布语音模型 Qwen-Audio-4")],
+            [article("2", "实测 Qwen-Audio-4，新一代音频能力")],
+            [article("3", "Qwen-Audio-5 新版本")],
+        ])
+        self.assertEqual([x["id"] for x in rows], ["1","3"])

@@ -1,0 +1,627 @@
+nav a {
+  position: relative;
+}
+nav a[aria-current] {
+  font-weight: 650;
+}
+nav a[aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 4px;
+  background: currentColor;
+  animation: appear 0.32s both;
+}
+.cover {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cover > svg,
+.cover > canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  transform: none;
+}
+.cover {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.art {
+  width: 69%;
+  right: -8%;
+  height: 98%;
+  top: 0;
+  animation: inArt 0.75s cubic-bezier(0.18, 0.7, 0.33, 1) both;
+}
+.art .cover > svg {
+  animation: floatArt 8s ease-in-out infinite alternate;
+}
+@keyframes floatArt {
+  to {
+    transform: translateY(-1.6%) rotate(1deg);
+  }
+}
+@keyframes inArt {
+  from {
+    opacity: 0;
+    transform: scale(0.91) translateX(5%);
+  }
+}
+.stage {
+  background: #050507;
+}
+.theater {
+  height: clamp(560px, 46vw, 688px);
+}
+.copy {
+  width: 49%;
+  padding: 40px 0 74px;
+}
+.copy h1 {
+  font-size: clamp(48px, 5.4vw, 80px);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.copy h1.headline {
+  font-size: clamp(29px, 3vw, 46px);
+  -webkit-line-clamp: 4;
+}
+.copy p {
+  font-size: clamp(16px, 1.4vw, 20px);
+  color: #d7d7df;
+}
+.controls div button {
+  position: relative;
+  width: 42px;
+}
+.controls div button[aria-pressed="true"]:after {
+  background: #fff4;
+}
+.controls div button[aria-pressed="true"]:before {
+  content: "";
+  position: absolute;
+  background: white;
+  height: 3px;
+  width: 100%;
+  animation: timebar 6.5s linear forwards;
+  transform-origin: left;
+}
+.stopped .controls div button[aria-pressed="true"]:before {
+  animation: none;
+}
+@keyframes timebar {
+  from {
+    transform: scaleX(0);
+  }
+}
+.poster .cover,
+.medal .cover {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.7s;
+}
+button:hover .cover {
+  transform: scale(1.05);
+}
+.cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards button {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  background: #08090e;
+  color: white;
+  height: 238px;
+  gap: 0;
+}
+.cards button:first-child {
+  grid-row: span 2;
+  height: auto;
+}
+.cards .poster {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  aspect-ratio: auto;
+}
+.cards .poster .cover {
+  width: 63%;
+  left: 42%;
+  height: 110%;
+  top: -5%;
+}
+.cards button:first-child .cover {
+  width: 100%;
+  height: 84%;
+  left: 0;
+  top: -3%;
+}
+.cards .poster > svg {
+  right: 22px;
+  top: 21px;
+  width: 22px;
+  background: #0004;
+  border-radius: 50%;
+}
+.poster > span {
+  display: block;
+  font-weight: 500;
+  background: #ffffff17;
+  z-index: 1;
+}
+.caption {
+  width: 59%;
+  padding: 26px;
+  text-shadow: 0 2px 12px #000;
+}
+.cards button:first-child .caption {
+  width: 100%;
+  padding: 32px;
+  background: linear-gradient(transparent, #030308db);
+}
+.caption p {
+  height: auto;
+  min-height: 1.6em;
+  color: #eeeef5;
+}
+.caption h3 {
+  font-size: clamp(22px, 2.1vw, 32px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cards button:first-child h3 {
+  font-size: clamp(30px, 3vw, 48px);
+}
+.discovery button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 28px;
+  background: #090911;
+  width: 100%;
+  overflow: hidden;
+  color: white;
+  min-height: 404px;
+  padding: 6%;
+}
+.discovery .cover {
+  position: absolute;
+  z-index: -1;
+  right: -4%;
+  width: 58%;
+  transition: transform 0.6s;
+}
+.discovery button > div:first-child {
+  width: 51%;
+}
+.discovery h2 {
+  margin: 17px 0;
+  line-height: 1.28;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.discovery small,
+.discovery p {
+  color: #cecedb;
+  overflow-wrap: anywhere;
+}
+.discovery p {
+  max-width: 400px;
+  line-height: 1.8;
+}
+.discovery .cta {
+  background: white;
+  color: #16161a;
+  margin-top: 26px;
+}
+.uses {
+  display: flex;
+  gap: 22px;
+  margin: 12px 0 20px;
+  flex-wrap: wrap;
+}
+.uses button {
+  color: var(--sub);
+  font-size: 14px;
+}
+.uses button[aria-pressed="true"] {
+  color: #1685ed;
+  font-weight: 650;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 15px;
+}
+.row {
+  position: relative;
+  min-width: 0;
+}
+.row .info {
+  display: grid;
+  gap: 4px;
+}
+.row small {
+  display: block;
+  font-size: 12px;
+}
+.row strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.45;
+}
+.row p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.row span {
+  position: relative;
+  padding-bottom: 8px;
+}
+.row span:after,
+.row span i {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 3px;
+  background: var(--line);
+  width: 100%;
+  border-radius: 5px;
+}
+.row span i {
+  background: #1685ed;
+  z-index: 1;
+}
+.winner {
+  padding: 0 0 23px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 22px;
+  gap: 17px;
+  margin-bottom: 26px;
+  transition: transform 0.35s;
+}
+.winner:hover {
+  transform: translateY(-5px);
+}
+.winner .medal {
+  position: relative;
+  width: 100%;
+  height: clamp(145px, 14vw, 200px);
+  flex: none;
+  background: #090911;
+  overflow: hidden;
+}
+.winner .medal .cover {
+  left: 15%;
+  width: 90%;
+  height: 118%;
+  top: -9%;
+}
+.winner b {
+  position: absolute;
+  left: 6%;
+  top: 14px;
+  font-size: clamp(30px, 4vw, 58px);
+  color: white;
+  letter-spacing: -0.07em;
+  font-weight: 720;
+  line-height: 1;
+}
+.winner .info {
+  display: block;
+  width: 100%;
+  padding: 0 7%;
+}
+.winner strong {
+  margin: 6px 0;
+  font-size: clamp(18px, 1.6vw, 23px);
+}
+.winner span {
+  align-self: stretch;
+  margin: 0 7%;
+  justify-content: start;
+  font-size: 18px;
+}
+.winner span i {
+  left: 0;
+}
+.winner .spark {
+  position: absolute;
+  right: 8%;
+  bottom: 39px;
+}
+.spark {
+  width: 78px;
+  color: #0cbe85;
+}
+.regular {
+  grid-column: 1/-1;
+  padding-inline: 16px;
+}
+.regular:hover {
+  background: var(--card);
+}
+.regular b {
+  font-weight: 600;
+  color: var(--sub);
+}
+.purpose {
+  font-weight: 600;
+  font-size: 20px;
+  margin: 20px 0 10px;
+  overflow-wrap: anywhere;
+}
+.stories .poster .cover {
+  width: 100%;
+}
+.stories h3,
+.stories p {
+  overflow-wrap: anywhere;
+}
+.channels {
+  flex-wrap: wrap;
+}
+@media (min-width: 901px) {
+  #rank {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  #rank > * {
+    grid-column: 1/-1;
+  }
+  #rank .switch {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0;
+  }
+  #rank .tools {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  #rank .uses {
+    margin: 26px 0 0;
+  }
+}
+@media (max-width: 900px) {
+  .caption {
+    padding: 19px;
+  }
+  .cards button {
+    height: 207px;
+  }
+  .chart {
+    column-gap: 10px;
+  }
+  .discovery button {
+    min-height: 340px;
+  }
+}
+@media (max-width: 700px) {
+  .theater {
+    height: clamp(600px, calc(360px + 68vw), 730px);
+    min-height: 0;
+  }
+  .copy {
+    width: 100%;
+    padding: 30px 0 0;
+  }
+  .copy h1 {
+    font-size: clamp(38px, 11vw, 57px);
+    -webkit-line-clamp: 2;
+    margin: 14px 0;
+  }
+  .copy h1.headline {
+    font-size: clamp(24px, 6.9vw, 34px);
+    -webkit-line-clamp: 3;
+  }
+  .copy p {
+    font-size: 15px;
+  }
+  .art {
+    position: absolute;
+    width: 118%;
+    height: 48%;
+    right: -9%;
+    margin: 0;
+    top: auto;
+    bottom: 5%;
+  }
+  .controls {
+    gap: 6px;
+  }
+  .controls div button {
+    width: clamp(22px, 7vw, 32px);
+  }
+  .controls > button {
+    width: 32px;
+    height: 32px;
+  }
+  .cards,
+  .chart {
+    grid-template-columns: 1fr;
+  }
+  .cards {
+    gap: 12px;
+  }
+  .cards button {
+    height: 166px;
+  }
+  .cards button:first-child {
+    height: 324px;
+  }
+  .cards button:first-child .caption {
+    padding: 20px;
+  }
+  .cards button:first-child .cover {
+    height: 77%;
+  }
+  .caption h3 {
+    font-size: 19px;
+  }
+  .caption p {
+    font-size: 13px;
+  }
+  .cards button:first-child h3 {
+    font-size: 26px;
+  }
+  .cards .poster > span {
+    display: none;
+  }
+  .cards button:first-child .poster > span {
+    display: block;
+  }
+  .discovery button {
+    align-items: start;
+    padding: 25px 22px 0;
+    flex-direction: column;
+    gap: 0;
+  }
+  .discovery button > div:first-child {
+    width: 100%;
+  }
+  .discovery h2 {
+    font-size: 27px;
+  }
+  .discovery .cover {
+    position: relative;
+    width: 114%;
+    right: 7%;
+    height: 218px;
+  }
+  .uses {
+    gap: 10px 16px;
+  }
+  .uses button {
+    font-size: 13px;
+  }
+  .row {
+    gap: 10px;
+  }
+  .winner {
+    display: grid;
+    grid-template-columns: 29% 1fr;
+    grid-template-rows: auto auto;
+    margin-bottom: 11px;
+    padding: 0;
+    border-radius: 16px;
+    gap: 0;
+  }
+  .winner .medal {
+    grid-row: 1/3;
+    height: 100%;
+    min-height: 146px;
+  }
+  .winner .medal .cover {
+    inset: 7% -18% 0;
+    width: 136%;
+    height: 100%;
+  }
+  .winner b {
+    font-size: 21px;
+    top: 11px;
+    left: 11px;
+  }
+  .winner .info {
+    padding: 15px 14px 0;
+    min-width: 0;
+  }
+  .winner span {
+    font-size: 14px;
+    margin: 7px 14px 15px;
+  }
+  .row strong {
+    font-size: 16px;
+  }
+  .row p {
+    font-size: 12px;
+  }
+  .regular {
+    padding: 15px 0;
+  }
+  .regular .spark {
+    display: none;
+  }
+  .winner .spark {
+    bottom: 26px;
+    right: 16px;
+    width: 54px;
+  }
+  .channels {
+    gap: 4px;
+  }
+  .channels button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .heading small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) {
+  .controls div {
+    width: min(52%, 210px);
+    gap: 4px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .controls div button {
+    min-width: 0;
+    flex: 1;
+  }
+  .controls > button {
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .copy h1 {
+    min-height: 0;
+  }
+  .copy h1.headline {
+    min-height: 0;
+  }
+  .art {
+    bottom: 6%;
+    height: 45%;
+  }
+  .caption {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls div button[aria-pressed="true"]:before {
+    animation: none;
+  }
+}

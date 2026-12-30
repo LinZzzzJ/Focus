@@ -62,6 +62,12 @@ export async function GET(request: NextRequest) {
         JSON.parse(await readFile(dir + "/" + name + ".json", "utf8"));
       const live = await load("live");
       const data = id === "live" ? live : await load(id);
+      // A published issue keeps the same weekly discovery even when ranks move.
+      const latest = live.weeks?.[0];
+      const issue = id === "live" && /^\d{4}-\d{2}-\d{2}$/.test(latest)
+        ? await load(latest).catch(() => data)
+        : data;
+      const discovery = issue.projects?.[6] ?? issue.projects?.[0];
       const q = (params.get("q") || "").trim().toLowerCase();
       const lang = params.get("language"),
         domain = params.get("domain");
@@ -84,6 +90,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           ...data,
+          discovery,
           projects,
           briefings,
           weeks: live.weeks,

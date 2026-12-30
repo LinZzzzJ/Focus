@@ -27,8 +27,12 @@ import {
   type Project,
   type Briefing,
 } from "@/lib/types";
-import { Art } from "./Art";
+import { Cover, theme, sequence } from "./Cover";
+import { purpose, group, filters } from "./guide";
+import { Pause, Play } from "lucide-react";
+import "./editorial.css";
 type Issue = {
+  discovery?: Project;
   projects: Project[];
   briefings: Briefing[];
   method?: string;
@@ -63,6 +67,69 @@ const pretty = (s: string) =>
     .replace(/^Ui Ux /, "UI UX ");
 type Item = Project | Briefing;
 const title = (x: Item) => ("owner" in x ? pretty(x.name) : x.title);
+function Navigation() {
+  const [active, set] = useState("picks");
+  useEffect(() => {
+    const track = () => {
+      const id = ["news", "rank", "picks"].find(
+        (id) =>
+          (document.getElementById(id)?.getBoundingClientRect().top ??
+            Infinity) <
+          innerHeight * 0.32,
+      );
+      set(id || "picks");
+    };
+    track();
+    window.addEventListener("scroll", track, { passive: true });
+    return () => window.removeEventListener("scroll", track);
+  }, []);
+  return (
+    <nav>
+      {[
+        ["picks", "精选"],
+        ["rank", "开源榜单"],
+        ["news", "科技与金融"],
+      ].map(([id, label]) => (
+        <a
+          key={id}
+          aria-current={active === id ? "location" : undefined}
+          href={"#" + id}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+function Spark({ p }: { p: Project }) {
+  const h = p.history;
+  if (!h || h.length < 3) return null;
+  const lo = Math.min(...h),
+    span = Math.max(...h) - lo;
+  return (
+    <svg
+      className="spark"
+      viewBox="0 0 92 30"
+      role="img"
+      aria-label={h.length + "次实际观测的总星数：" + h.join("、")}
+    >
+      <polyline
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        points={h
+          .map((n, i) =>
+            [
+              (i * 90) / (h.length - 1),
+              span ? 27 - ((n - lo) * 24) / span : 15,
+            ].join(","),
+          )
+          .join(" ")}
+      />
+    </svg>
+  );
+}
+
 const body = (x: Item) => ("owner" in x ? x.description : x.summary);
 function Detail({ item, close }: { item: Item; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -88,7 +155,14 @@ function Detail({ item, close }: { item: Item; close: () => void }) {
           {repo ? item.id : item.source + " · " + time(item.publishedAt || "")}
         </small>
         <h2>{title(item)}</h2>
-        <p>{body(item)}</p>
+        {repo && <div className="purpose">{purpose(item)}</div>}
+        {(!repo || purpose(item) !== body(item)) && <p>{body(item)}</p>}
+        {repo && group(item) && (
+          <small>
+            适合{group(item)?.[2]} · {group(item)?.[0]}
+          </small>
+        )}
+        {repo && <Spark p={item} />}
         {repo && (
           <p>
             {item.language}　★ {num(item.totalStars)}{" "}
@@ -187,14 +261,10 @@ export default function Home() {
             </i>
             Focus
           </a>
-          <nav>
-            <a href="#picks">精选</a>
-            <a href="#rank">开源榜单</a>
-            <a href="#news">科技前沿</a>
-          </nav>
+          <Navigation />
           <label className="issue">
             <Clock3 size={16} />
-            <span>{week === "live" ? "实时版" : week}</span>
+            <span>{week === "live" ? "往期周刊" : week}</span>
             <ChevronDown size={13} />
             <select
               aria-label="历史周刊"
@@ -204,7 +274,7 @@ export default function Home() {
                 scroll("top");
               }}
             >
-              <option value="live">实时版</option>
+              <option value="live">最新内容</option>
               {current?.data.weeks.map((x) => (
                 <option key={x} value={x}>
                   {x} 周刊
@@ -229,8 +299,8 @@ export default function Home() {
       <main id="top">
         {error ? (
           <button className="alert" onClick={() => retry((n) => n + 1)}>
-            {target === "live" ? "实时版" : target + " 周刊"}加载失败，点击重试{" "}
-            <RefreshCw size={15} />
+            {target === "live" ? "最新内容" : target + " 周刊"}
+            加载失败，点击重试 <RefreshCw size={15} />
           </button>
         ) : !current ? (
           <div className="loading" role="status">
@@ -238,7 +308,7 @@ export default function Home() {
           </div>
         ) : target !== week ? (
           <div className="switching" role="status">
-            正在加载{target === "live" ? "实时版" : target + " 周刊"}…
+            正在加载{target === "live" ? "最新内容" : target + " 周刊"}…
           </div>
         ) : null}
         {current && <EditionView key={week} data={current.data} week={week} />}
@@ -255,9 +325,61 @@ const Hero = memo(function Hero({
   const [index, select] = useState(0);
   const touch = useRef<[number, number] | null>(null);
   const growth = data.method !== "new";
-  const list: Item[] = [data.projects[0], ...data.briefings.slice(0, 2)].filter(
-    Boolean,
-  );
+  const sources = data.briefings || [];
+  const list: Item[] = Array.from(
+    new Set([
+      data.projects[0],
+      sources.find((x) => x.channel === "china"),
+      data.projects[2],
+      sources.find((x) => x.channel === "finance"),
+      data.projects.find((x) => theme(x) === "motion"),
+      ...sources,
+      ...data.projects,
+    ]),
+  )
+    .filter((x): x is Item => !!x)
+    .slice(0, 5);
+  const [pause, setPause] = useState(false),
+    [hover, setHover] = useState(false),
+    [hidden, hide] = useState(false),
+    [reduced, reduce] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = root.current!,
+      media = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!el) return;
+    const sync = () => {
+      reduce(media.matches);
+      hide(
+        document.hidden ||
+          el.getBoundingClientRect().bottom < 120 ||
+          !!document.querySelector("dialog[open]"),
+      );
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open"],
+    });
+    sync();
+    media.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("scroll", sync);
+    };
+  }, []);
+  const stopped = pause || hidden || hover || reduced;
+  useEffect(() => {
+    if (stopped || list.length < 2) return;
+    const timer = setTimeout(() => select((i) => (i + 1) % list.length), 6500);
+    return () => clearTimeout(timer);
+  }, [index, stopped, list.length]);
   if (!list.length) return null;
   const slide = index % list.length;
   const lead = list[slide];
@@ -265,7 +387,15 @@ const Hero = memo(function Hero({
     select((i) => (i + offset + list.length) % list.length);
   return (
     <section
-      className="stage"
+      ref={root}
+      className={"stage " + (stopped ? "stopped" : "")}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") setHover(true);
+      }}
+      onPointerLeave={() => setHover(false)}
+      onFocusCapture={(e) => {
+        if (e.target.matches(":focus-visible")) setPause(true);
+      }}
       aria-label="本期焦点"
       onTouchStart={(event) => {
         const t = event.touches[0];
@@ -286,12 +416,12 @@ const Hero = memo(function Hero({
       }}
     >
       <div className="wrap theater">
-        <div className="art">
-          <Art variant={slide} priority />
+        <div className="art" key={lead.id + "-art"}>
+          <Cover kind={sequence(list)[slide]} />
         </div>
         <div
           className="copy"
-          aria-live="polite"
+          aria-live={stopped ? "polite" : "off"}
           aria-atomic="true"
           key={lead.id}
         >
@@ -305,11 +435,15 @@ const Hero = memo(function Hero({
                   ? growth
                     ? "本周开源焦点"
                     : "新项目焦点"
-                  : "科技前沿"}
+                  : lead.channel === "finance"
+                    ? "中国金融"
+                    : lead.channel === "china"
+                      ? "中国科技"
+                      : "科技前沿"}
             　/　{"owner" in lead ? "GitHub" : lead.source}
           </small>
           <h1 className={"owner" in lead ? "" : "headline"}>{title(lead)}</h1>
-          <p>{body(lead)}</p>
+          <p>{"owner" in lead ? purpose(lead) : lead.summary}</p>
           <div className="heroRow">
             <button className="cta" onClick={() => open(lead)}>
               深入了解 <ArrowRight size={17} />
@@ -335,6 +469,17 @@ const Hero = memo(function Hero({
               />
             ))}
           </div>
+          {!reduced && (
+            <button
+              aria-label={pause ? "继续轮播" : "暂停轮播"}
+              onClick={() => {
+                setPause(!pause);
+                setHover(false);
+              }}
+            >
+              {pause ? <Play size={19} /> : <Pause size={19} />}
+            </button>
+          )}
           <button aria-label="上一条" onClick={() => step(-1)}>
             <ChevronLeft />
           </button>
@@ -355,20 +500,47 @@ const Rows = memo(function Rows({
 }: { projects: Project[]; all: boolean; trending: boolean } & Open) {
   return (
     <>
-      {(all ? projects : projects.slice(0, 10)).map((x, i) => (
-        <button className="row" key={x.id} onClick={() => open(x)}>
-          <b>{String(i + 1).padStart(2, "0")}</b>
-          <div>
-            <strong>{x.name}</strong>
-            <p>{x.description}</p>
-          </div>
-          <small>{x.language}</small>
-          <span>
-            {trending ? "+" + num(x.weeklyStars) : num(x.totalStars)}{" "}
-            <Star size={15} />
-          </span>
-        </button>
-      ))}
+      <div className="chart">
+        {(all ? projects : projects.slice(0, 10)).map((x, i) => {
+          const value = trending ? x.weeklyStars : x.totalStars;
+          const max = trending
+            ? projects[0].weeklyStars
+            : projects[0].totalStars;
+          return (
+            <button
+              key={x.id}
+              className={"row " + (i < 3 ? "winner" : "regular")}
+              onClick={() => open(x)}
+            >
+              {i < 3 && (
+                <div className="medal">
+                  <Cover kind={sequence(projects.slice(0, 3))[i]} />
+                </div>
+              )}
+              <b>{String(i + 1).padStart(2, "0")}</b>
+              <div className="info">
+                <small>
+                  {group(x)?.[0] || labelForDomain(x.domain)} · {x.language}
+                </small>
+                <strong>{purpose(x)}</strong>
+                <p>{x.name}</p>
+              </div>
+              <Spark p={x} />
+              <span>
+                <Star size={15} />
+                {trending ? "+" : ""}
+                {num(value)}
+                <i
+                  style={{
+                    width:
+                      Math.min(100, (value / Math.max(1, max)) * 100) + "%",
+                  }}
+                />
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </>
   );
 });
@@ -382,11 +554,16 @@ const Stories = memo(function Stories({
         <button key={x.id} onClick={() => open(x)}>
           {i === 0 && (
             <div className="poster">
-              <Art variant={4} />
+              <Cover kind={theme(x)} />
             </div>
           )}
           <small>
-            {labelForDomain(x.topic)} · {x.source}　{time(x.publishedAt || "")}
+            {x.channel === "finance"
+              ? "中国金融"
+              : x.channel === "china"
+                ? "中国科技"
+                : labelForDomain(x.topic)}{" "}
+            · {x.source}
           </small>
           <h3>{x.title}</h3>
           {i === 0 && <p>{x.summary}</p>}
@@ -412,7 +589,11 @@ const EditionView = memo(function EditionView({
     [all, more] = useState(false),
     [fresh, switchFeed] = useState(false),
     [daily, showDaily] = useState(false);
+  const [use, setUse] = useState(""),
+    [channel, setChannel] = useState("");
   const reset = () => {
+    setUse("");
+    setChannel("");
     language("");
     filter("");
     minimum("");
@@ -434,9 +615,9 @@ const EditionView = memo(function EditionView({
       (daily && data.daily ? data.daily.items : data.briefings || []).filter(
         (x) =>
           (!q || (x.title + x.summary + x.source).toLowerCase().includes(q)) &&
-          (!domain || domain === x.topic),
+          (!channel || channel === x.channel),
       ),
-    [daily, data, domain, q],
+    [daily, data, channel, q],
   );
   const growth = data.method !== "new";
   const projects = useMemo(
@@ -447,13 +628,25 @@ const EditionView = memo(function EditionView({
       ).filter(
         (x) =>
           (!domain || domain === x.domain) &&
+          (!use || group(x)?.[0] === use) &&
           (!lang || x.language === lang) &&
           x.totalStars >= Number(stars) &&
-          (!q || (x.id + x.description + x.language).toLowerCase().includes(q)),
+          (!q ||
+            (x.id + x.description + x.language + purpose(x))
+              .toLowerCase()
+              .includes(q)),
       ),
-    [fresh, growth, data, domain, lang, stars, q],
+    [fresh, growth, data, domain, lang, stars, q, use],
   );
 
+  const picks = data.projects.slice(data.projects.length > 5 ? 1 : 0, 6);
+  const focus =
+    data.discovery ??
+    data.projects
+      .slice(6)
+      .find((p) => group(p) && purpose(p) !== p.description) ??
+    data.projects[6] ??
+    data.projects[0];
   return (
     <>
       <Hero data={data} week={week} open={open} />
@@ -470,32 +663,42 @@ const EditionView = memo(function EditionView({
             </small>
           </div>
           <div className="cards">
-            {data.projects.slice(1, 4).map((p, i) => (
+            {picks.map((p, i) => (
               <button key={p.id} onClick={() => open(p)}>
                 <div className="poster">
-                  <Art variant={i + 1} />
-                  <span>{p.language}</span>
+                  <Cover kind={sequence(picks)[i]} />
+                  <span>{group(p)?.[0] || p.language}</span>
                   <ArrowUpRight />
                 </div>
                 <div className="caption">
                   <h3>{pretty(p.name)}</h3>
-                  <p>{p.description}</p>
+                  <p>{purpose(p)}</p>
                 </div>
               </button>
             ))}
           </div>
         </section>
+        {focus && (
+          <section className="discovery">
+            <button onClick={() => open(focus)}>
+              <div>
+                <small>本周发现　/　{focus.name}</small>
+                <h2>{purpose(focus)}</h2>
+                {focus.description !== purpose(focus) && (
+                  <p>{focus.description}</p>
+                )}
+                <span className="cta">
+                  探索项目 <ArrowRight size={18} />
+                </span>
+              </div>
+              <Cover kind={theme(focus)} />
+            </button>
+          </section>
+        )}
         <section id="rank">
           <div className="heading">
             <h2>开源榜单</h2>
-            <small>
-              GitHub ·{" "}
-              {time(
-                fresh && growth
-                  ? data.risingAt
-                  : data.projectAt || data.updatedAt,
-              )}
-            </small>
+            <small>GitHub</small>
           </div>
           {growth && data.rising && (
             <div className="switch">
@@ -519,6 +722,17 @@ const EditionView = memo(function EditionView({
               </button>
             </div>
           )}
+          <div className="uses">
+            {["", ...filters].map((v) => (
+              <button
+                key={v}
+                aria-pressed={use === v}
+                onClick={() => setUse(v)}
+              >
+                {v || "全部用途"}
+              </button>
+            ))}
+          </div>
           <div className="tools">
             <label>
               <Search size={18} />
@@ -571,10 +785,8 @@ const EditionView = memo(function EditionView({
             </div>
           )}
           <div className="meta">
-            <span>
-              {growth && !fresh ? "GitHub Trending" : "GitHub 近七日新建"}
-            </span>
-            <span>{growth && !fresh ? "近七日新增" : "总星数"}</span>
+            <span>{growth && !fresh ? "本周人气" : "GitHub 近七日新建"}</span>
+            <span>{growth && !fresh ? "近七日新增星数" : "总星数"}</span>
           </div>
           <Rows
             projects={projects}
@@ -601,19 +813,37 @@ const EditionView = memo(function EditionView({
         </section>
         <section id="news">
           <div className="heading">
-            <h2>科技前沿</h2>
-            <small>{time(data.newsAt || data.updatedAt)}</small>
+            <h2>科技与金融</h2>
           </div>
-          {data.daily && (
-            <div className="switch">
-              <button aria-pressed={!daily} onClick={() => showDaily(false)}>
-                最新
+          <div className="switch channels">
+            {[
+              ["", "全部"],
+              ["china", "中国科技"],
+              ["finance", "中国金融"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={!daily && channel === key}
+                onClick={() => {
+                  showDaily(false);
+                  setChannel(key);
+                }}
+              >
+                {label}
               </button>
-              <button aria-pressed={daily} onClick={() => showDaily(true)}>
-                {data.daily.date.slice(5)} 早报
+            ))}
+            {data.daily && (
+              <button
+                aria-pressed={daily}
+                onClick={() => {
+                  showDaily(true);
+                  setChannel("");
+                }}
+              >
+                早报
               </button>
-            </div>
-          )}
+            )}
+          </div>
           <Stories news={news} open={open} />
           {!news.length && (
             <button className="more" onClick={reset}>
