@@ -50,7 +50,7 @@ class Scheduler(TestCase):
         self.run_at(7, 59)
         self.assertFalse((job.ROOT / "morning.json").exists())
         self.run_at(8)
-        self.assertEqual(len(job.read("morning.json", {})["items"]), 3)
+        self.assertEqual(len(job.read("morning.json", {})["items"]), 6)
         self.assertFalse(job.read("live.json", {})["weeks"])
         self.run_at(9)
         original = job.read("2027-01-04.json", {})
@@ -88,11 +88,27 @@ class ChinaNews(TestCase):
         self.assertEqual(job.channel("IT之家", "华为发布新一代芯片", ""), "china")
 
     def test_balanced_when_foreign_feeds_dominate(self):
-        rows = [{"channel": "global"} for _ in range(20)] + [
-            {"channel": "china"}, {"channel": "finance"}]
+        from collections import Counter
+        rows = [{"region": region, "channel": channel}
+                for region in ("world", "cn")
+                for channel in ("tech", "finance")
+                for _ in range(30 if region == "world" else 8)]
         picked = job.balance_news(rows)
-        self.assertEqual(len(picked), 15)
-        self.assertEqual([x["channel"] for x in picked[:3]], ["china", "finance", "global"])
+        self.assertEqual(Counter((x["region"], x["channel"]) for x in picked),
+                         {("cn","tech"):6, ("world","tech"):6, ("cn","finance"):4, ("world","finance"):4})
+        self.assertEqual([x["region"] for x in picked[:6]].count("cn"),3)
+        self.assertEqual(job.balance_news(rows[:20]),[])
+
+    def test_foreign_outlet_covering_domestic_company(self):
+        self.assertEqual(job.classify("TechCrunch", "XPeng bets on robots", ""), ("cn","tech"))
+        self.assertEqual(job.classify("MarketWatch", "US stocks rise", ""), ("world","finance"))
+
+    def test_untrusted_images_not_requested(self):
+        from ops.pictures import press
+        for url in ("https://example.com/wp-content/uploads/x.jpg", "https://www.nasa.gov@example.com/photo.jpg", "http://www.nasa.gov/wp-content/uploads/foo.jpg"):
+            with mock.patch("ops.pictures.download") as fetch:
+                self.assertIsNone(press(Path("/"),dict(credit="NASA",source="NASA",originalPhoto=url)))
+                fetch.assert_not_called()
 
     def test_repeated_model_release_across_sources(self):
         def article(key, title):

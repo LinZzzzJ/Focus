@@ -96,7 +96,7 @@ nav a[aria-current]:after {
   background: white;
   height: 3px;
   width: 100%;
-  animation: timebar 6.5s linear forwards;
+  animation: timebar 4.5s linear forwards;
   transform-origin: left;
 }
 .stopped .controls div button[aria-pressed="true"]:before {

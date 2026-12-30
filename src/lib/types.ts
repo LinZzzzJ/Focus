@@ -1,4 +1,6 @@
+export type Photo = { key: string; label: string; link: string };
 export type Project = {
+  photo?: Photo;
   id: string;
   name: string;
   owner: string;
@@ -15,13 +17,16 @@ export type Project = {
 };
 
 export type Briefing = {
+  photo?: Photo;
+  region?: "cn" | "world";
+  originalTitle?: string;
   id: string;
   title: string;
   summary: string;
   topic: string;
   source: string;
   sourceUrl: string;
-  channel?: "china" | "finance" | "global";
+  channel?: "tech" | "china" | "finance" | "global";
   imageUrl?: string | null;
   publishedAt: string | null;
   week: string;
