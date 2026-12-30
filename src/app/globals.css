@@ -711,3 +711,51 @@ article h2 {
     margin-top: -2%;
   }
 }
+
+.stage {
+  touch-action: pan-y pinch-zoom;
+}
+.copy {
+  animation-duration: 0.28s;
+}
+.controls > button,
+.controls div button,
+.close {
+  min-width: 44px;
+  min-height: 44px;
+}
+button, a, select {
+  touch-action: manipulation;
+}
+.switching, .alert {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 10;
+  left: 50%;
+  translate: -50% 0;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 4px 22px #0002;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  width: max-content;
+  max-width: 94vw;
+  margin: 0;
+  padding: 12px 18px;
+}
+@media (max-width: 700px) {
+  .copy h1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    min-height: clamp(110px, 27.04vw, 156px);
+  }
+  .copy .headline {
+    -webkit-line-clamp: 3;
+  }
+  .tools input, .filters input, .filters select {
+    font-size: 16px;
+  }
+}
