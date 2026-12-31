@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { snapshot } from "@/lib/snapshot";
 import { NextRequest, NextResponse } from "next/server";
 import { DEMO_BRIEFINGS, DEMO_PROJECTS, DEMO_WEEK } from "@/lib/demo-data";
 import { ensureSchema, getPool } from "@/lib/db";
@@ -59,8 +59,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({}, { status: 400 });
     try {
       const load = async (name: string) =>
-        JSON.parse(await readFile(dir + "/" + name + ".json", "utf8"));
+        JSON.parse((await snapshot(dir + "/" + name + ".json")).toString("utf8"));
       const live = await load("live");
+      if (id !== "live" && !live.weeks.includes(id)) return NextResponse.json({}, {status:404});
       const data = id === "live" ? live : await load(id);
       // A published issue keeps the same weekly discovery even when ranks move.
       const latest = live.weeks?.[0];

@@ -29,6 +29,9 @@ def check(browser, port, mobile):
                 "name": f"{week}-{i}",
                 "owner": "demo",
                 "description": "合成项目",
+                "audience": "开发者",
+                "example": "整理新闻",
+                "caution": "核实权限",
                 "language": "Go" if i % 2 else "Python",
                 "totalStars": i + 200,
                 "weeklyStars": i,
@@ -73,6 +76,7 @@ def check(browser, port, mobile):
     page.locator("#search").fill("live-19")
     expect(rows).to_have_count(11)
     rows.first.click()
+    expect(page.locator(".insight")).to_contain_text("核实权限")
     page.keyboard.press("Escape")
     expect(page.locator("dialog")).to_have_count(0)
     picker = page.get_by_label("历史周刊")

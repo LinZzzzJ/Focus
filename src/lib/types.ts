@@ -5,6 +5,9 @@ export type Project = {
   name: string;
   owner: string;
   description: string;
+  audience?: string;
+  example?: string;
+  caution?: string;
   purpose?: string;
   history?: number[];
   language: string;
@@ -19,6 +22,11 @@ export type Project = {
 export type Briefing = {
   photo?: Photo;
   region?: "cn" | "world";
+  why?: string;
+  effect?: string;
+  watch?: string;
+  related?: {source: string; sourceUrl: string}[];
+  conflict?: boolean;
   originalTitle?: string;
   id: string;
   title: string;

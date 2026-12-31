@@ -8,21 +8,21 @@ Node.js 24。运行 npm ci、npm run dev，在浏览器查看本地页面。没�
 
 ## 实时数据与周刊
 
-Linux 环境需要 Python 3.12、beautifulsoup4 和 curl。在项目根目录运行以下命令。采集器和页面应使用同一数据目录，页面只需读权限。密钥仅交给独立采集进程。
+Linux 环境需要 Python 3.12、beautifulsoup4 和 curl。在项目根目录运行以下命令。页面只读取 published 子目录。密钥仅交给独立采集进程。
 
 ~~~sh
 export SIGNAL_DIR="$HOME/focus-data"
 python3 -B -m unittest discover -s tests
 python3 ops/edition.py
-npm run dev
+SIGNAL_DIR="$SIGNAL_DIR/published" npm run dev
 ~~~
 
 - 每 3 小时采集 GitHub Trending 和 GitHub API 近七日新建项目。前者按周新增星数，后者按总星数。Trending 持续不可用时优先保留上次数据，满一天后可切换至新建项目，页面分别标注统计口径。
-- 每 6 小时聚合多家公开 RSS。抽取标题和摘要，按主题和相似度筛选。可选 DEEPSEEK_API_KEY 仅用于公开条目的中文整理及排序，每六小时窗口最多发起一次，失败保留来源内容。请核对原文。
+- 每 6 小时聚合多家公开 RSS。抽取标题和摘要，按主题和相似度筛选。可选 DEEPSEEK_API_KEY 仅用于公开条目的中文整理、排序和解读，每六小时窗口最多发起一次，失败保留来源内容。请核对原文。
 - 08:00 从最新有效资讯生成早报。周一 09:00 固定一份当期快照，文件名为该周周一。错过后会补发，已有期次不改写。浏览器每五分钟检查实时数据。
-- ops/systemd 提供 Linux 系统服务和定时器。创建低权限账号 focus-feed，安装脚本为 /opt/focus/edition.py，创建仅 root 可读的 /etc/focus.env（没有 Key 时可留空），启用 focus-update.timer。挂载 /var/lib/focus 为只读目录供网页读取。定时器每 15 分钟检查一次，按到期时段处理。用 journalctl -u focus-update.service 检查失败，数据目录中的 alert.json 记录异常来源。没有设置外部消息通知。
+- ops/systemd 提供 Linux 系统服务和定时器。创建低权限账号 focus-feed，将 ops 下的 Python 文件安装至 /opt/focus/ 并保持 root 所有，创建仅 root 可读的 /etc/focus.env（没有 Key 时可留空），启用 focus-update.timer。仅挂载 /var/lib/focus/published 为只读目录供网页读取。定时器每 15 分钟检查一次，按到期时段处理。用 journalctl -u focus-update.service 检查失败，数据目录中的 alert.json 记录异常来源。没有设置外部消息通知。
 - 服务端通过临时文件原子替换与排他锁保护快照。升级前备份整个数据目录，勿将其提交到仓库。部署时只将读接口交给浏览器。
-- 保留旧版 PostgreSQL 读取与受密钥保护的发布接口供兼容使用。设置 SIGNAL_DIR 时优先读取快照。新定时任务无需 PostgreSQL，也不使用旧接口。
+- 旧发布接口已停用。保留旧版 PostgreSQL 读取兼容性。设置 SIGNAL_DIR 时优先读取快照。新定时任务无需 PostgreSQL，也不使用旧接口。
 
 ## 容器
 
@@ -41,3 +41,13 @@ npm run dev
 - 科技、金融分别按国内外 1∶1 配对。目标是 12 条科技、8 条金融、早报 6 条。来源不足时减少配对数，无法形成至少三对时保留上轮快照。依据新闻主题和来源自动分类，可能有偏差。往期快照不改写。
 - 采集端安装 Pillow，将 ops/pictures.py 与 edition.py 放在同一目录。配置 SIGNAL_DIR 后用采集用户运行 python3 ops/pictures.py 初始化图片缓存。若上游不可访问，可以在脚本同级 shots/ 和 assets/ 目录提供已核对的素材与许可文件。项目图按明确的仓库与文件清单收录。新增项目应先核对图片和许可，再更新 REPOS。缺少配图时沿用插画。
 - 图片在本地转为 WebP，通过只读路由提供。每轮自动匹配主题图，按已检查来源选择 NASA 的署名图片。Unsplash 摄影是主题示意，不代表特定事件的实况或行情，详情展示来源。许可说明见 [Unsplash](https://unsplash.com/license) 和 [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/)。仓库不包含照片、截图、运行快照和凭据。
+
+## 私有运行与恢复
+
+- 网页只经本机隧道访问。网页进程使用非特权用户和只读根文件系统，不能读取采集目录、密钥和备份。仅向浏览器发布白名单字段、经过筛选的媒体与许可。单进程对首页和 API 合计每分钟限制 240 次，所有用户共享。未来开放前需重新评估并发、证书、边缘限流及访问控制。
+- AI 只接收编号、公开标题和公开摘要片段。搜索和阅读行为不传给模型。每六小时窗口先记账再请求，输入按 UTF-8 字节加余量估算，输出上限 8000 tokens。按每百万输入 2 元、输出 8 元预留，每日估算累计超过 0.60 元则跳过本次调用。价格变化时更新 ops/editor.py。此阈值仅覆盖本任务，实际费用以供应商为准。
+- 综合排序使用影响面 25、新颖度 20、实用性 20、来源可信度代理指标 15、跨来源报道覆盖度 10、时效 10。后三项由程序计算。相似标题或同版本产品可能误合并。相关报道只引用采集到的原始链接，数字差异触发提示。模型仅提供参考解读，字段过滤无法核实全部事实。解读随条目进入早报和周刊，已归档的内容保持原样。
+- 轮换时在 Windows PowerShell 中运行仓库内的 ops/rotate-key.ps1，使用已有 SSH 别名，必要时指定 -Server。脚本从隐藏输入接收密钥，远程只读查询余额确认可用后原子替换仅含 DEEPSEEK_API_KEY 一项的凭据文件。下轮检查 editedAt、schedule.json 的 usage 和服务日志，确认正常后在供应商控制台撤销旧密钥。不要把密钥写入命令行、仓库或聊天。
+- 定时器每 15 分钟检查内容更新时间、国内外比例和磁盘余量。查看 systemctl status focus-update.service 和 journalctl -u focus-update.service。GitHub 搜索被限流时保留现有结果，下一轮单独补采。外部消息需另配通知渠道。
+- 备份需系统 GnuPG、仅 root 可读的独立随机口令文件 /etc/focus-backup.key 和权限 0700 的 /var/backups/focus。启用 focus-backup.timer 后每天北京时间 03:25 加密备份，测试解密到临时目录并解析关键文件，成功后保留最近七份。备份排除凭据、锁和可再生成的 published。服务器丢失时同机备份无法保障恢复，需另行保管口令与异地副本。
+- 恢复时暂停 Focus 定时器，等写入任务结束，解密到空目录，核对 JSON、图片和时间戳。保留当前状态副本和最新计费窗口，避免重复调用。由采集账户运行 python3 /opt/focus/edition.py --publish-only 重新生成只读目录。若切换挂载源，单独重建 Focus 容器，并核验首页、周刊和图片后再恢复定时器。回滚应用时只替换 Focus 的镜像、采集脚本和服务定义，保持网页只读挂载范围。

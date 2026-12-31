@@ -80,6 +80,20 @@ class Scheduler(TestCase):
         job.fetch.assert_not_called()
 
 
+    def test_search_recovery_only_refreshes_rising(self):
+        with mock.patch.object(job,"trending",return_value=[dict(id=str(k)) for k in range(8)]) as trend:
+            fresh = self.fallback.return_value
+            self.fallback.side_effect = [[],fresh]
+            with self.assertRaises(SystemExit):
+                self.run_at(10)
+            self.assertTrue(job.read("schedule.json",{})["retryRising"])
+            self.run_at(10,15)
+            self.assertNotIn("retryRising",job.read("schedule.json",{}))
+            self.assertEqual(self.fallback.call_count,2)
+            self.assertEqual(job.rss.call_count,2)
+            trend.assert_called_once()
+
+
 class ChinaNews(TestCase):
     def test_subject_is_not_publisher_country(self):
         self.assertEqual(job.channel("36氪", "美国芯片厂公布财报", ""), "global")

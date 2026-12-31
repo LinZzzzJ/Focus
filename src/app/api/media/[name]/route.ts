@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { snapshot } from "@/lib/snapshot";
 import { join } from "node:path";
 export const dynamic = "force-dynamic";
 export async function GET(
@@ -15,7 +15,7 @@ export async function GET(
   )
     return new Response(null, { status: 404 });
   try {
-    const data = await readFile(join(dir, "media", name));
+    const data = await snapshot(join(dir, "media", name));
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": name.endsWith(".txt")

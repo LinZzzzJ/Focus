@@ -62,9 +62,9 @@ def cache(root, key, source):
 
 
 def download(url, output):
-    subprocess.run(["curl", "--proto", "=https", "-fs", "--connect-timeout", "4",
+    subprocess.run(["curl", "-q", "--proto", "=https", "-fs", "--connect-timeout", "4",
                     "--max-time", "9", "--max-filesize", "8000000", "-o", str(output), url],
-                   check=True, timeout=11)
+                   check=True, timeout=11, env={"PATH":"/usr/bin:/bin"})
 
 
 def press(root, x):

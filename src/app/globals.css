@@ -759,3 +759,18 @@ button, a, select {
     font-size: 16px;
   }
 }
+
+.insight {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(125, 132, 148, .09);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.insight div { margin-top: 12px; }
+.insight b { display: block; font-weight: 600; }
+.digest summary { cursor: pointer; font-weight: 600; }
+.digest button { display: block; margin-top: 14px; text-align: left; color: inherit; }
+.digest button:hover b { color: #0071e3; }

@@ -172,6 +172,10 @@ function Detail({ item, close }: { item: Item; close: () => void }) {
   }, []);
   const repo = "owner" in item,
     url = repo ? item.url : item.sourceUrl;
+  const notes = (repo
+    ? [["适合谁", item.audience], ["使用场景", item.example], ["使用前核实", item.caution]]
+    : [["为什么重要", item.why], ["可能的影响", item.effect], ["接下来关注", item.watch]]
+  ).filter(([, text]) => text);
   return (
     <dialog
       ref={ref}
@@ -209,6 +213,15 @@ function Detail({ item, close }: { item: Item; close: () => void }) {
         )}
         {repo && <div className="purpose">{purpose(item)}</div>}
         {(!repo || purpose(item) !== body(item)) && <p>{body(item)}</p>}
+        {notes.length > 0 && (
+          <aside className="insight">
+            <small>AI 解读 · 仅供参考{!repo && item.channel === "finance" && "，不构成投资建议"}</small>
+            {notes.map(([label,text]) => <div key={label}><b>{label}</b>{text}</div>)}
+          </aside>
+        )}
+        {!repo && item.conflict && <p>相关报道中的数字有差异，请核对原文。</p>}
+        {!repo && !!item.related?.length && <p>相关报道　{item.related.map((a,i) =>
+          <a key={i} href={a.sourceUrl} target="_blank" rel="noreferrer">{a.source} ↗　</a>)}</p>}
         {repo && group(item) && (
           <small>
             适合{group(item)?.[2]} · {group(item)?.[0]}
@@ -895,6 +908,16 @@ const EditionView = memo(function EditionView({
               </button>
             )}
           </div>
+          {(daily || data.week !== "live") && news.some(x => x.why) && (
+            <details className="insight digest">
+              <summary>{daily ? "早报" : "本期"}速读 · AI 解读</summary>
+              {news.filter(x => x.why).slice(0, 3).map(x => (
+                <button key={x.id} onClick={() => open(x)}>
+                  <b>{x.title} ↗</b>{x.why}
+                </button>
+              ))}
+            </details>
+          )}
           <Stories news={news} open={open} />
           {!news.length && (
             <button className="more" onClick={reset}>

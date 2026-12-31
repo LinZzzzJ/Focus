@@ -7,8 +7,23 @@ Type=oneshot
 User=focus-feed
 Group=focus-feed
 ExecStart=/usr/bin/python3 /opt/focus/edition.py
-EnvironmentFile=/etc/focus.env
+ExecStartPost=/usr/bin/python3 -I /opt/focus/health.py
+StateDirectoryMode=0700
+LoadCredential=focus.env:/etc/focus.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+TasksMax=48
+CPUQuota=85%
+InaccessiblePaths=-/srv/cs-sites -/etc/focus.env
 Environment=SIGNAL_DIR=/var/lib/focus
+Environment=PYTHONUTF8=1
 StateDirectory=focus
 NoNewPrivileges=yes
 PrivateTmp=yes

@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up and test restore of Focus data
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/focus/backup.py
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/focus
+UMask=0077
+TimeoutStartSec=300

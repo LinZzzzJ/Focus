@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily Focus backup
+[Timer]
+OnCalendar=*-*-* 03:25:00 Asia/Shanghai
+Persistent=true
+[Install]
+WantedBy=timers.target
