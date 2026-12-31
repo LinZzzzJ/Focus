@@ -11,16 +11,17 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
-
-if __package__:
-    from . import editor, guard
-else:
-    import editor
-    import guard
 import time
 import xml.etree.ElementTree as ET
 from itertools import zip_longest
+from pathlib import Path
+
+if __package__:
+    from . import editor, evidence, guard
+else:
+    import editor
+    import evidence
+    import guard
 
 from bs4 import BeautifulSoup
 
@@ -61,7 +62,7 @@ def fetch(url, payload=None):
     if payload:
         if url != "https://api.deepseek.com/chat/completions":
             raise ValueError("Invalid editor endpoint")
-        conn = http.client.HTTPSConnection("api.deepseek.com", timeout=95)
+        conn = http.client.HTTPSConnection("api.deepseek.com", timeout=120)
         try:
             conn.request(
                 "POST",
@@ -209,9 +210,9 @@ def recent_projects():
 
 def clean(s):
     if "<" not in (s or ""):
-        return " ".join((s or "").split())[:260]
+        return " ".join((s or "").split())[:420]
     return " ".join(BeautifulSoup(s or "", "html.parser").stripped_strings).strip()[
-        :260
+        :420
     ]
 
 
@@ -256,6 +257,11 @@ def classify(source, title, summary):
         legacy = channel(source, title + " 中国", summary)
         if legacy == "global":
             legacy = "china"
+    if legacy == "global" and re.search(
+        r"大疆|拓竹|长江存储|智元机器人|小鹏|比亚迪|宁德时代|宇树|华为|小米|阿里云|小红书|科创板|中芯国际|中国移动|工信部|证监会",
+        title,
+    ):
+        legacy = "china"
     if source in ("36氪", "钛媒体", "IT之家", "中国新闻网财经") and legacy == "global":
         # A Chinese byline is not proof that an event took place in China or overseas.
         return "unknown", "tech"
@@ -277,6 +283,23 @@ def classify(source, title, summary):
             re.I,
         )
     )
+    # Syndicated stories often land in a different feed from their subject.
+    if re.search(
+        r"\b(loans?|lenders?|PMI|credit|investing|gold prices?|crypto|tariffs?|tariff|factory activity|unemployment)\b|贷款|信贷|黄金价格|贵金属|制造业采购经理|监管.*交易",
+        title,
+        re.I,
+    ):
+        finance = True
+    elif re.search(
+        r"\b(air taxis|robotaxi|operating systems?|wearables|chips?|satellites?|launches|updates?)\b",
+        title,
+        re.I,
+    ) and not re.search(
+        r"\b(revenue|profit|funding|shares?|investors?|billion|earnings|stock|IPO)\b",
+        title,
+        re.I,
+    ):
+        finance = False
     return region, "finance" if finance else "tech"
 
 
@@ -332,21 +355,25 @@ def rss(source):
             ):
                 continue
             region, section = classify(source, title, summary)
-            if region == "unknown":
+            if region == "unknown" and not re.search(
+                "芯片|机器人|具身|算力|大模型|开源|半导体|人工智能|航天|AI|自动驾驶|GPU|智能硬件",
+                title,
+                re.I,
+            ):
                 continue
             kind = "finance" if section == "finance" else topic(title)
             if (
                 source not in ("NASA", "CNBC Tech")
                 and kind == "developer-tools"
                 and not re.search(
-                    "开源|编程|软件|航天|卫星|火箭|linux|开发|浏览器|github|developer|security|space",
+                    "开源|编程|软件|航天|卫星|火箭|算力|大疆|拓竹|比亚迪|智能硬件|自动驾驶|工信部|电子信息|linux|开发|浏览器|github|developer|security|space",
                     title,
                     re.I,
                 )
             ):
                 continue
             if re.search(
-                "红包|立减|到手价|限时|优惠券|特价|京东|低至|促销|deals|折扣",
+                "红包|立减|到手价|求购|老股份额|限时|优惠券|特价|京东|低至|促销|deals|折扣",
                 title,
                 re.I,
             ):
@@ -380,7 +407,7 @@ def rss(source):
                     title=title[:130],
                     source=source,
                     sourceUrl=link,
-                    summary=summary[:200],
+                    summary=summary[:360],
                     topic=kind,
                     channel=section,
                     region=region,
@@ -390,10 +417,13 @@ def rss(source):
             )
         except (ValueError, AttributeError, TypeError):
             continue
-    return sorted(output, key=lambda x: x["publishedAt"], reverse=True)[:12]
+    ordered = sorted(output, key=lambda x: x["publishedAt"], reverse=True)
+    return [x for x in ordered if x["region"] != "unknown"][:12] + [
+        x for x in ordered if x["region"] == "unknown"
+    ][:3]
 
 
-def unique(batches):
+def unique(batches, *, expand=False):
     result = []
     seen = set()
     models = {}
@@ -402,16 +432,6 @@ def unique(batches):
             filter(None, batch), key=lambda a: a["publishedAt"], reverse=True
         ):
             title = re.sub(r"\W", "", x["title"].lower())
-            # A model release often has different headlines across domestic feeds.
-            if (
-                "meta" in title
-                and "chief" in title
-                and any(
-                    "meta" in prev["title"].lower() and "chief" in prev["title"].lower()
-                    for prev, _ in result
-                )
-            ):
-                continue
             model = re.search(
                 r"(?:qwen|gpt|deepseek|gemini|claude)(?:[- ][a-z]+){0,3}[- ]?\d+(?:\.\d+)?",
                 x["title"],
@@ -419,13 +439,25 @@ def unique(batches):
             )
             key = re.sub(r"[- ]", "", model[0].lower()) if model else None
             grams = {title[i : i + 3] for i in range(len(title) - 2)}
-            prior = models.get(key) or next(
-                (a for a, b in result if len(grams & b) > 0.45 * len(grams | b)), None
+            # A release and a report about a different event involving that model
+            # are not duplicates. Preserve alternatives for the editor.
+            prior = models.get(key) if not expand else None
+            prior = prior or next(
+                (
+                    a
+                    for a, b in result
+                    if len(grams & b) > (0.62 if expand else 0.45) * len(grams | b)
+                ),
+                None,
             )
             if prior:
                 if x.get("source") and prior["source"] != x["source"]:
                     prior.setdefault("related", []).append(
-                        dict(source=x["source"], sourceUrl=x["sourceUrl"])
+                        dict(
+                            source=x["source"],
+                            sourceUrl=x["sourceUrl"],
+                            title=x["title"],
+                        )
                     )
                     a, b = editor.numbers(x["title"]), editor.numbers(prior["title"])
                     if a and b and a != b:
@@ -437,15 +469,43 @@ def unique(batches):
             if key:
                 models[key] = x
             result.append((x, grams))
-    return balance_news([x for x, _ in result])
+    rows = [x for x, _ in result]
+    if not expand or not all(x.get("region") for x in rows):
+        return balance_news(rows)
+    # A larger, desk-diverse pool enters the model before the final 1:1 cut.
+    candidates = []
+    for channel, limit in (("tech", 12), ("finance", 8)):
+        for region in ("cn", "world"):
+            queue = [
+                x for x in rows if x["channel"] == channel and x["region"] == region
+            ]
+            candidates.extend(queue[:limit])
+    # Uncertain stories can only fill unused places in the candidate pool.
+    # They never pass the final pair filter without grounded attribution.
+    candidates.extend(
+        [x for x in rows if x["region"] == "unknown"][: min(6, 40 - len(candidates))]
+    )
+    return candidates
 
 
-def seen_grams(items):
-    return [b for _, b in items]
+def editorial(data, state, candidates=None):
+    editor.run(
+        data, state, NOW, write, fetch, balance_news, candidates, evidence.documents
+    )
 
 
-def editorial(data, state):
-    editor.run(data, state, NOW, write, fetch, balance_news)
+def morning(data, date):
+    # Keep citations usable in the six-item morning edition without sacrificing pairs.
+    rows = data["briefings"]
+    lens = data.get("lens", {})
+    ids = {a["id"] for a in lens.get("links", [])}
+    pairs = [rows[i : i + 2] for i in range(0, len(rows), 2)]
+    pairs.sort(key=lambda pair: not any(x["id"] in ids for x in pair))
+    items = [x for pair in pairs[:3] for x in pair]
+    result = {"date": date, "items": items}
+    if ids and ids.issubset({x["id"] for x in items}):
+        result["lens"] = lens
+    return result
 
 
 def due(now):
@@ -488,9 +548,10 @@ def update():
         print("Current edition is up to date")
         return
     errors = []
+    candidates = None
     previous = (
         {p["id"]: p for p in data.get("rising", []) + data["projects"]}
-        if data.get("editedAt")
+        if data.get("projects")
         else {}
     )
     with futures.ThreadPoolExecutor(8) as pool:
@@ -546,8 +607,11 @@ def update():
                         batches.append(rows)
                 except Exception:
                     pass
-            news = unique(batches)
+            candidates = unique(batches, expand=True)
+            news = balance_news(candidates)
             if len(news) >= 5 and len(batches) >= 2:
+                data["memory"] = evidence.remember(data, NOW)
+                data.pop("lens", None)
                 data.update(briefings=news, newsAt=STAMP)
                 state["news"] = slots["news"]
                 data.pop("editedAt", None)
@@ -555,28 +619,17 @@ def update():
                 errors.append("RSS")
     if len(data["projects"]) < 5 or len(data["briefings"]) < 5:
         raise SystemExit("Insufficient sources. Retaining last snapshot.")
-    if not feeds or "RSS" in errors:
-        for p in data["projects"] + data.get("rising", []):
-            if p["id"] in previous:
-                for field in (
-                    "description",
-                    "purpose",
-                    "audience",
-                    "example",
-                    "caution",
-                    "rawDescription",
-                ):
-                    if field in previous[p["id"]]:
-                        p[field] = previous[p["id"]][field]
+    evidence.reuse(data, previous)
     if "RSS" not in errors and (
         feeds or not data.get("editedAt") or state.get("aiFailure")
     ):
         try:
             before = state.get("paid")
-            editorial(data, state)
+            editorial(data, state, candidates)
             if state.get("paid") != before:
                 state.pop("aiFailure", None)
-        except Exception:
+        except Exception as exc:
+            print("AI edition skipped:", type(exc).__name__, flush=True)
             state["aiFailure"] = STAMP
     if state.get("aiFailure"):
         errors.append("DeepSeek")
@@ -606,7 +659,7 @@ def update():
         except Exception as exc:
             print("Image fallback:", type(exc).__name__)
     if need("daily") and "RSS" not in errors:
-        data["daily"] = {"date": slots["daily"], "items": data["briefings"][:6]}
+        data["daily"] = morning(data, slots["daily"])
         write("morning.json", data["daily"])
         state["daily"] = slots["daily"]
     if need("issue") and all(
@@ -616,6 +669,7 @@ def update():
         issue = slots["issue"]
         if not (ROOT / (issue + ".json")).exists():
             archive = dict(data, week=issue, issuedAt=STAMP)
+            archive.pop("memory", None)
             if (
                 archive.get("risingAt", "") > archive["projectAt"]
                 and (NOW - dt.datetime.fromisoformat(archive["projectAt"])).days >= 1

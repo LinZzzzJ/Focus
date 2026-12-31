@@ -47,7 +47,7 @@ def key():
 FIELDS = set(
     """id owner name description purpose history language domain totalStars weeklyStars
 url topics week title originalTitle summary topic channel source sourceUrl publishedAt region
-why effect watch audience example caution related conflict""".split()
+why effect watch audience example caution related conflict tasks trial usedReadme""".split()
 )
 
 
@@ -67,7 +67,30 @@ def public_row(row):
             for a in out["related"]
             if allowed(a["sourceUrl"])
         ][:3]
+    previous = row.get("previous")
+    if previous and row.get("change") and allowed(previous.get("sourceUrl", "")):
+        out["change"] = row["change"]
+        out["previous"] = {
+            k: previous[k] for k in ("source", "sourceUrl", "title", "publishedAt")
+        }
     return out
+
+
+def public_lens(src, dest, rows):
+    lens = src.get("lens")
+    if not lens:
+        return
+    ids = {
+        x["id"]
+        for x in rows
+        if not x.get("conflict") and allowed(x.get("sourceUrl", ""))
+    }
+    links = [
+        dict(id=r["id"], quote=r["quote"]) for r in lens["links"] if r["id"] in ids
+    ]
+    if len(links) == len(lens["links"]) and 2 <= len(links) <= 3:
+        dest["lens"] = {k: lens[k] for k in ("question", "answer", "counter", "watch")}
+        dest["lens"]["links"] = links
 
 
 def publish(root):
@@ -102,10 +125,12 @@ def publish(root):
         }
         for k in ("projects", "rising", "briefings"):
             out[k] = list(map(public_row, data.get(k, [])))
+        public_lens(data, out, out["briefings"])
         if daily := data.get("daily"):
             out["daily"] = dict(
                 date=daily["date"], items=list(map(public_row, daily["items"]))
             )
+            public_lens(daily, out["daily"], out["daily"]["items"])
         out["warnings"] = ["delayed"] if data.get("warnings") else []
         tmp = dest / (p.name + ".tmp")
         tmp.write_text(json.dumps(out, ensure_ascii=False))

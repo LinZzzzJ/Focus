@@ -1,5 +1,15 @@
 export type Photo = { key: string; label: string; link: string };
+export type Lens = {
+  question: string;
+  answer: string;
+  counter: string;
+  watch: string;
+  links: { id: string; quote: string }[];
+};
 export type Project = {
+  trial?: string;
+  tasks?: string[];
+  usedReadme?: boolean;
   photo?: Photo;
   id: string;
   name: string;
@@ -20,12 +30,19 @@ export type Project = {
 };
 
 export type Briefing = {
+  change?: string;
+  previous?: {
+    title: string;
+    publishedAt: string;
+    source: string;
+    sourceUrl: string;
+  };
   photo?: Photo;
   region?: "cn" | "world";
   why?: string;
   effect?: string;
   watch?: string;
-  related?: {source: string; sourceUrl: string}[];
+  related?: { source: string; sourceUrl: string }[];
   conflict?: boolean;
   originalTitle?: string;
   id: string;

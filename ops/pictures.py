@@ -1,10 +1,10 @@
 """Reviewed press images, project art and editorial stock. No arbitrary URL proxy."""
-from pathlib import Path
 import hashlib
 import os
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 from urllib.parse import urlsplit
 
 BASE = Path(__file__).resolve().parent
@@ -18,7 +18,16 @@ REPOS = {
     "google/GNM": "gnm/prediction/assets/teaser.png",
 }
 # Specific motifs precede broad subjects. A photo may only lead one story.
+SCENES = {
+    "算力": [4, 26, 0], "芯片": [0, 26], "机器人": [3], "穿戴": [27, 16],
+    "编程": [21, 25, 23], "网络安全": [26, 22, 4], "航天": [1, 2, 39],
+    "终端": [16, 23, 25], "能源": [30, 31, 35], "证券": [9, 6, 5],
+    "信贷": [13, 10, 12], "数字货币": [7, 22], "贸易": [29], "语音": [17],
+    "游戏": [24, 27], "发布会": [19, 17], "政策": [32, 10],
+}
 MOTIFS = [
+    ("智能眼镜|智能穿戴|智能手表|wearable", [27, 16]),
+    ("算力|机房|AI云|AI cloud|data cent(?:er|re)", [4, 26, 0]),
     ("火箭|发射|航天|rocket|artemis", [1, 2, 39]),
     ("卫星|太空|NASA|Earth|空间站", [2, 39, 1]),
     ("机器人|robot|物理 AI", [3, 0, 4]),
@@ -87,7 +96,8 @@ def press(root, x):
 
 def assign(data, root):
     used = set()
-    for x in data["briefings"]:
+    cover = (data.get("lens", {}).get("links") or [{}])[0].get("id")
+    for x in sorted(data["briefings"], key=lambda row: row["id"] != cover):
         x.pop("photo", None)
         try:
             photo = press(root, x)
@@ -98,7 +108,7 @@ def assign(data, root):
         except Exception:
             pass
         text = x["title"] + " " + x.get("originalTitle", "")
-        pool = [n for pattern, ids in MOTIFS if re.search(pattern, text, re.I) for n in ids]
+        pool = SCENES.get(x.get("scene"), []) + [n for pattern, ids in MOTIFS if re.search(pattern, text, re.I) for n in ids]
         pool += ([10, 13, 5, 36, 9, 32, 29, 11, 6] if x["channel"] == "finance"
                  else [23, 4, 25, 21, 22, 0, 26, 19, 16, 32])
         for n in pool:

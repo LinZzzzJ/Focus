@@ -31,4 +31,4 @@ PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=yes
 MemoryMax=190M
-TimeoutStartSec=180
+TimeoutStartSec=240

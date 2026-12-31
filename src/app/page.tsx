@@ -25,6 +25,7 @@ import {
   DOMAINS,
   labelForDomain,
   type Project,
+  type Lens,
   type Briefing,
 } from "@/lib/types";
 import { Cover, theme, sequence } from "./Cover";
@@ -32,6 +33,7 @@ import { purpose, group, filters } from "./guide";
 import Image from "next/image";
 import "./paper.css";
 import "./editorial.css";
+import { Reading, Advisor, AdvisorToggle } from "./Reading";
 type Issue = {
   discovery?: Project;
   projects: Project[];
@@ -45,7 +47,8 @@ type Issue = {
   demo: boolean;
   week: string;
   weeks: string[];
-  daily?: { date: string; items: Briefing[] };
+  lens?: Lens;
+  daily?: { date: string; items: Briefing[]; lens?: Lens };
   warnings?: string[];
   editedAt?: string;
 };
@@ -68,6 +71,18 @@ const pretty = (s: string) =>
     .replace(/^Ui Ux /, "UI UX ");
 type Item = Project | Briefing;
 const title = (x: Item) => ("owner" in x ? pretty(x.name) : x.title);
+function Question({ text }: { text: string }) {
+  const parts = text.match(/^(.{5,12}，)(.{5,12})$/u);
+  return parts ? (
+    <>
+      {parts[1]}
+      <wbr />
+      <span className="question-end">{parts[2]}</span>
+    </>
+  ) : (
+    <>{text}</>
+  );
+}
 function Navigation() {
   const [active, set] = useState("picks");
   useEffect(() => {
@@ -172,9 +187,19 @@ function Detail({ item, close }: { item: Item; close: () => void }) {
   }, []);
   const repo = "owner" in item,
     url = repo ? item.url : item.sourceUrl;
-  const notes = (repo
-    ? [["适合谁", item.audience], ["使用场景", item.example], ["使用前核实", item.caution]]
-    : [["为什么重要", item.why], ["可能的影响", item.effect], ["接下来关注", item.watch]]
+  const notes = (
+    repo
+      ? [
+          ["适合谁", item.audience],
+          ["使用场景", item.example],
+          ["先试这一步", item.trial],
+          ["使用前核实", item.caution],
+        ]
+      : [
+          ["为什么重要", item.why],
+          ["可能的影响", item.effect],
+          ["接下来关注", item.watch],
+        ]
   ).filter(([, text]) => text);
   return (
     <dialog
@@ -213,15 +238,45 @@ function Detail({ item, close }: { item: Item; close: () => void }) {
         )}
         {repo && <div className="purpose">{purpose(item)}</div>}
         {(!repo || purpose(item) !== body(item)) && <p>{body(item)}</p>}
+        {!repo && item.previous && item.change && (
+          <div className="previous-story">
+            <small>进展追踪 · AI 对照</small>
+            <p>{item.change}</p>
+            <a href={item.previous.sourceUrl} target="_blank" rel="noreferrer">
+              {time(item.previous.publishedAt)}　{item.previous.title} ↗
+            </a>
+          </div>
+        )}
         {notes.length > 0 && (
           <aside className="insight">
-            <small>AI 解读 · 仅供参考{!repo && item.channel === "finance" && "，不构成投资建议"}</small>
-            {notes.map(([label,text]) => <div key={label}><b>{label}</b>{text}</div>)}
+            <small>
+              AI 解读
+              {repo &&
+                (item.usedReadme
+                  ? " · 参考 README 节选"
+                  : " · 参考项目简介")}{" "}
+              · 仅供参考
+              {!repo && item.channel === "finance" && "，不构成投资建议"}
+            </small>
+            {notes.map(([label, text]) => (
+              <div key={label}>
+                <b>{label}</b>
+                {text}
+              </div>
+            ))}
           </aside>
         )}
         {!repo && item.conflict && <p>相关报道中的数字有差异，请核对原文。</p>}
-        {!repo && !!item.related?.length && <p>相关报道　{item.related.map((a,i) =>
-          <a key={i} href={a.sourceUrl} target="_blank" rel="noreferrer">{a.source} ↗　</a>)}</p>}
+        {!repo && !!item.related?.length && (
+          <p>
+            相关报道　
+            {item.related.map((a, i) => (
+              <a key={i} href={a.sourceUrl} target="_blank" rel="noreferrer">
+                {a.source} ↗　
+              </a>
+            ))}
+          </p>
+        )}
         {repo && group(item) && (
           <small>
             适合{group(item)?.[2]} · {group(item)?.[0]}
@@ -389,17 +444,24 @@ const Hero = memo(function Hero({
   data,
   week,
   open,
-}: { data: Issue; week: string } & Open) {
+  read,
+}: { data: Issue; week: string; read: () => void } & Open) {
   const [index, select] = useState(0);
   const touch = useRef<[number, number] | null>(null);
   const growth = data.method !== "new";
   const sources = data.briefings || [];
+  const mainStory = sources.find((x) => x.id === data.lens?.links[0]?.id);
   const list: Item[] = Array.from(
     new Set([
+      mainStory,
       data.projects[0],
-      sources.find((x) => category(x) === "tech" && x.photo) ?? sources[0],
+      mainStory
+        ? sources.find((x) => category(x) !== category(mainStory) && x.why)
+        : (sources.find((x) => x.change) ??
+          sources.find((x) => category(x) === "tech" && x.photo) ??
+          sources[0]),
       data.projects[2],
-      sources.find((x) => x.channel === "finance"),
+      mainStory ? undefined : sources.find((x) => x.channel === "finance"),
       sources.find((x) => x.photo?.label.startsWith("报道原图")) ??
         data.projects.find((x) => theme(x) === "motion"),
       ...sources,
@@ -452,6 +514,7 @@ const Hero = memo(function Hero({
   if (!list.length) return null;
   const slide = index % list.length;
   const lead = list[slide];
+  const lens = lead === mainStory ? data.lens : undefined;
   const step = (offset: number) =>
     select((i) => (i + offset + list.length) % list.length);
   return (
@@ -503,24 +566,37 @@ const Hero = memo(function Hero({
         >
           <small>
             <em />
-            {data.demo
-              ? "示例数据"
-              : week !== "live"
-                ? data.week + " 周刊"
-                : "owner" in lead
-                  ? growth
-                    ? "本周开源焦点"
-                    : "新项目焦点"
-                  : category(lead) === "finance"
-                    ? "金融"
-                    : "科技"}
-            　/　{"owner" in lead ? "GitHub" : lead.source}
+            {lens
+              ? "AI 联读"
+              : data.demo
+                ? "示例数据"
+                : week !== "live"
+                  ? data.week + " 周刊"
+                  : "owner" in lead
+                    ? growth
+                      ? "本周开源焦点"
+                      : "新项目焦点"
+                    : category(lead) === "finance"
+                      ? "金融"
+                      : "科技"}
+            　/　
+            {lens
+              ? lens.links.length + " 篇报道"
+              : "owner" in lead
+                ? "GitHub"
+                : lead.source}
           </small>
-          <h1 className={"owner" in lead ? "" : "headline"}>{title(lead)}</h1>
-          {"owner" in lead && <p>{purpose(lead)}</p>}
+          <h1 className={"owner" in lead ? "" : "headline"}>
+            {lens ? <Question text={lens.question} /> : title(lead)}
+          </h1>
+          {lens ? null : "owner" in lead ? (
+            <p>{purpose(lead)}</p>
+          ) : (
+            (lead.change || lead.why) && <p>{lead.change || lead.why}</p>
+          )}
           <div className="heroRow">
-            <button className="cta" onClick={() => open(lead)}>
-              深入了解 <ArrowRight size={17} />
+            <button className="cta" onClick={lens ? read : () => open(lead)}>
+              {lens ? "看分析与依据" : "深入了解"} <ArrowRight size={17} />
             </button>
             {"owner" in lead && (
               <span>
@@ -623,7 +699,10 @@ const Stories = memo(function Stories({
             <Visual item={x} kind={theme(x)} />
           </div>
           <div className="storyCopy">
-            <small>{x.source}</small>
+            <small>
+              {x.source}
+              {x.change && " · 有新进展"}
+            </small>
             <h3>{x.title}</h3>
           </div>
           {i === 0 && <ArrowUpRight size={23} />}
@@ -645,6 +724,8 @@ const EditionView = memo(function EditionView({
     [domain, filter] = useState(""),
     [stars, minimum] = useState(""),
     [view, toggle] = useState(false);
+  const [advisor, advise] = useState(false);
+  const [reading, resetReading] = useState(0);
   const [item, open] = useState<Item>(),
     [all, more] = useState(false),
     [fresh, switchFeed] = useState(false),
@@ -692,7 +773,16 @@ const EditionView = memo(function EditionView({
           (!lang || x.language === lang) &&
           x.totalStars >= Number(stars) &&
           (!q ||
-            (x.id + x.description + x.language + purpose(x))
+            [
+              x.id,
+              x.description,
+              x.language,
+              purpose(x),
+              x.example,
+              x.audience,
+              ...(x.tasks || []),
+            ]
+              .join(" ")
               .toLowerCase()
               .includes(q)),
       ),
@@ -713,8 +803,26 @@ const EditionView = memo(function EditionView({
     data.projects[0];
   return (
     <>
-      <Hero data={data} week={week} open={open} />
+      <Hero
+        data={data}
+        week={week}
+        open={open}
+        read={() => {
+          resetReading((n) => n + 1);
+          requestAnimationFrame(() => {
+            const panel = document.getElementById("reader");
+            panel?.focus({ preventScroll: true });
+            panel?.scrollIntoView({ block: "start" });
+          });
+        }}
+      />
       <div className="wrap">
+        <Reading
+          key={reading}
+          news={data.briefings || []}
+          lens={data.lens}
+          open={open}
+        />
         <section id="picks">
           <div className="heading">
             <h2>本周精选</h2>
@@ -762,8 +870,20 @@ const EditionView = memo(function EditionView({
         <section id="rank">
           <div className="heading">
             <h2>开源榜单</h2>
-            <small>GitHub</small>
+            {data.projects.some((x) => x.audience && x.example) ||
+            data.rising?.some((x) => x.audience && x.example) ? (
+              <AdvisorToggle active={advisor} toggle={() => advise(!advisor)} />
+            ) : (
+              <small>GitHub</small>
+            )}
           </div>
+          {advisor && (
+            <Advisor
+              projects={[...data.projects, ...(data.rising || [])]}
+              open={open}
+              close={() => advise(false)}
+            />
+          )}
           {growth && data.rising && (
             <div className="switch">
               <button
@@ -908,15 +1028,8 @@ const EditionView = memo(function EditionView({
               </button>
             )}
           </div>
-          {(daily || data.week !== "live") && news.some(x => x.why) && (
-            <details className="insight digest">
-              <summary>{daily ? "早报" : "本期"}速读 · AI 解读</summary>
-              {news.filter(x => x.why).slice(0, 3).map(x => (
-                <button key={x.id} onClick={() => open(x)}>
-                  <b>{x.title} ↗</b>{x.why}
-                </button>
-              ))}
-            </details>
+          {daily && data.daily && (
+            <Reading news={news} lens={data.daily.lens} open={open} morning />
           )}
           <Stories news={news} open={open} />
           {!news.length && (
